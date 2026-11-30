@@ -1,5 +1,6 @@
 import { defineServer, defineRoom, monitor, playground, JWT } from "colyseus";
 import express, { type Request, type RequestHandler } from "express";
+import { fileURLToPath } from "node:url";
 import { loginWithDiscord, LoginError, type TownUser } from "./auth/discordLogin.js";
 import { photoLookRoute } from "./characters/photoRoute.js";
 import { townMapRoute } from "./town/mapRoute.js";
@@ -99,6 +100,9 @@ export default defineServer({
     if (process.env.NODE_ENV !== "production") {
       app.use("/", localOnly(playground()));
       app.use("/colyseus", localOnly(monitor()));
+    } else {
+      // 正式環境：同一台伺服器也提供建置好的前端（apps/client/dist），Discord 只要一條 URL Mapping
+      app.use(express.static(process.env.CLIENT_DIST ?? fileURLToPath(new URL("../../client/dist", import.meta.url))));
     }
 
     //

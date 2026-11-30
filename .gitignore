@@ -1,5 +1,6 @@
 node_modules/
 dist/
+apps/server/build/
 .env
 .env.*
 !.env.example
