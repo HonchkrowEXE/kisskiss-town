@@ -119,6 +119,39 @@ npm run cloudflared
 
 步驟出處：Discord 官方的 [Building an Activity](https://discord.com/developers/docs/activities/building-an-activity) 和 [Local Development](https://discord.com/developers/docs/activities/development-guides/local-development)。
 
+## 部署到正式環境
+
+本機加 cloudflared 只適合自己測：電腦關了小鎮就不見，網址每次都變。要給別的伺服器長期用，就部署到雲端主機。
+
+正式環境只有一個程式：伺服器同時提供建置好的前端和連線（`NODE_ENV=production` 時），所以 Discord 只要一條 URL Mapping。用根目錄的 `Dockerfile` 建置，任何能跑 Docker 的主機都行，條件是：
+
+- 一直開著，不能閒置就休眠：bot 要一直連著 Discord
+- 支援 WebSocket
+- 有一塊會保留的磁碟掛在 `/data`：資料庫檔 `/data/kisskiss.db`（ADR-0009）
+
+### 用 Railway 部署（例子）
+
+1. 在 [Railway](https://railway.com/) 用 GitHub 登入，New Project → Deploy from GitHub repo，選這個 repo。它會自己找到 `Dockerfile`
+2. 服務的 **Variables** 填（值和 `apps/server/.env.development` 一樣，但 `JWT_SECRET` 要另外產生一個新的）：
+   - `JWT_SECRET`、`DISCORD_CLIENT_ID`、`DISCORD_CLIENT_SECRET`、`DISCORD_BOT_TOKEN`
+   - `VITE_DISCORD_CLIENT_ID`：跟 `DISCORD_CLIENT_ID` 一樣，建置前端時用
+   - 有用到才填：`DISCORD_MESSAGE_CONTENT`、`DISCORD_VOICE_LISTEN`、`ANTHROPIC_API_KEY`
+   - 不要設 `ALLOW_MOCK_LOGIN`
+3. 服務右鍵 **Attach Volume**，Mount Path 填 `/data`
+4. **Settings → Networking → Generate Domain**，拿到 `xxxx.up.railway.app`
+5. Discord Developer Portal → **Activities → URL Mappings**，PREFIX `/` 的 TARGET 改成這個網域（不含 `https://`）
+
+之後 push 到 main，Railway 會自己重新部署。
+
+### 在本機試正式版
+
+```bash
+npm run build -w client && npm run build -w server
+NODE_ENV=production JWT_SECRET=test node apps/server/build/index.js
+```
+
+打開 <http://localhost:2567>。正式版不能用假登入，要在 Discord 裡才登得進去。
+
 ## 參與開發
 
 完整流程（安裝 Matt skills、認領票、開 PR）見 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
